@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CURRENCIES, TERMS, today } from './calc.js';
+import { CURRENCIES, PAY_FIELDS, TERMS, today } from './calc.js';
 import { LogoPicker } from './logo.jsx';
 import { clean } from './store.js';
 import { Area, Confirm, Options, saveBlob } from './ui.jsx';
@@ -33,13 +33,19 @@ export default function Settings({ db, setDb, account }) {
         <LogoPicker id="logo" logo={s.logo} sized size={s.logoSize} onSize={(logoSize) => set({ logoSize })} onLogo={(logo) => set({ logo })} onRemove={() => set({ logo: '' })} />
       </section>
       <section className="form">
+        <h2>Payment information</h2>
+        <p>Where clients send your money. This is printed on new invoices, and anything left empty is not shown.</p>
+        <div className="cols two">{PAY_FIELDS.slice(0, 4).map(([k, label, hint]) => <label key={k}>{label}<input placeholder={hint} autoComplete="off" {...field(k)} /></label>)}</div>
+        <label>{PAY_FIELDS[4][1]}<Area min={2} placeholder={PAY_FIELDS[4][2]} {...field('payOther')} /></label>
+      </section>
+      <section className="form">
         <h2>Invoice defaults</h2>
         <div className="cols">
           <label>Currency<select {...field('currency')}><Options map={CURRENCIES} /></select></label>
           <label>Payment terms<select {...field('terms')}><Options map={Object.fromEntries(Object.entries(TERMS).filter(([k]) => k !== 'custom'))} /></select></label>
           <label>Tax %<input type="number" min="0" step="any" {...field('tax')} /></label>
         </div>
-        <label>Notes and payment details<Area min={3} {...field('notes')} /></label>
+        <label>Notes<Area min={3} {...field('notes')} /></label>
       </section>
       <section className="form">
         <h2>Backup</h2>

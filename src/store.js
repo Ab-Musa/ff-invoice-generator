@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { addDays, COLORS, CURRENCIES, LOGO_SIZE, nextNumber, TEMPLATES, TERMS, today, UNITS } from './calc.js';
+import { addDays, COLORS, CURRENCIES, LOGO_SIZE, nextNumber, PAY_FIELDS, TEMPLATES, TERMS, today, UNITS } from './calc.js';
 
 export const KEY = 'invoice-generator:v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-const DEFAULTS = { from: '', fromAddr: '', fromTax: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '' };
+const PAY_KEYS = PAY_FIELDS.map(([k]) => k);
+const DEFAULTS = { from: '', fromAddr: '', fromTax: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '', ...Object.fromEntries(PAY_KEYS.map((k) => [k, ''])) };
 export const emptyDb = () => ({ v: 1, settings: { ...DEFAULTS }, clients: [], invoices: [] });
 
 const str = (v, fallback = '') => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : fallback);
@@ -19,7 +20,7 @@ const look = (s) => ({
   accent: /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : COLORS[0][1],
   currency: oneOf(s.currency, Object.keys(CURRENCIES), 'USD'),
   terms: oneOf(str(s.terms), Object.keys(TERMS), '30'),
-  tax: str(s.tax), notes: str(s.notes)
+  tax: str(s.tax), notes: str(s.notes), ...Object.fromEntries(PAY_KEYS.map((k) => [k, str(s[k])]))
 });
 // Ids also name records in the account, which rules some characters out.
 const goodId = (id) => /^[\w-]{1,64}$/.test(id) && !/^__.*__$/.test(id);
@@ -69,7 +70,7 @@ export function copyInvoice(db, inv) {
 
 export function sampleDb() {
   const db = emptyDb();
-  db.settings = { ...db.settings, from: 'Sam Carter', fromAddr: 'Freelance software developer\n14 Quay Street, Bristol BS1 4RD\nsam@carter.example', fromTax: 'GB 123 4567 89', tax: '7.5', notes: 'Please pay by bank transfer and quote the invoice number.\nThank you for your business.' };
+  db.settings = { ...db.settings, from: 'Sam Carter', fromAddr: 'Freelance software developer\n14 Quay Street, Bristol BS1 4RD\nsam@carter.example', fromTax: 'GB 123 4567 89', payBank: 'Example Bank', payName: 'Sam Carter', payNo: '0123 4567 8901', paySwift: 'EXMPGB2L', tax: '7.5', notes: 'Please quote the invoice number when you pay.\nThank you for your business.' };
   db.clients = [
     ['Northgate Software Ltd', 'accounts@northgate.example', '82 Mill Road\nCambridge CB1 2AS'],
     ['Harlow Health', 'billing@harlow.example', '5 Station Parade\nLeeds LS1 4DT'],

@@ -22,6 +22,17 @@ export function quantity(item) {
   return item.unit ? `${n} ${n === 1 ? item.unit.slice(0, -1) : item.unit}` : String(n);
 }
 
+// Where a client sends the money: field, label, hint.
+export const PAY_FIELDS = [
+  ['payBank', 'Bank name', ''], ['payName', 'Account name', ''], ['payNo', 'Account number or IBAN', ''],
+  ['paySwift', 'SWIFT or BIC', 'For payments from abroad'], ['payOther', 'Other details', 'Routing number, branch or payment link']
+];
+// The filled-in payment details as [label, value], ready to print.
+export function payLines(inv) {
+  const v = (k) => (inv[k] || '').trim();
+  return [['Bank', v('payBank')], ['Account name', v('payName')], [/^[a-z]{2}\d{2}/i.test(v('payNo')) ? 'IBAN' : 'Account no.', v('payNo')], ['SWIFT / BIC', v('paySwift')], ['', v('payOther')]].filter(([, value]) => value);
+}
+
 export const taxLine = (id) => (id.trim() ? 'Tax ID: ' + id.trim() : '');
 
 export function totals(inv) {

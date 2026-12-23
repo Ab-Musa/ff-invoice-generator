@@ -7,7 +7,7 @@ import cyr4 from '@fontsource/inter/files/inter-cyrillic-400-normal.woff?url';
 import cyr6 from '@fontsource/inter/files/inter-cyrillic-600-normal.woff?url';
 import greek4 from '@fontsource/inter/files/inter-greek-400-normal.woff?url';
 import greek6 from '@fontsource/inter/files/inter-greek-600-normal.woff?url';
-import { lineAmount, logoWidth, longDate, money, num, quantity, taxLine, totals } from './calc.js';
+import { lineAmount, logoWidth, longDate, money, num, payLines, quantity, taxLine, totals } from './calc.js';
 
 // Each file covers one script; the list below is the fallback order.
 const files = { Inter: [latin4, latin6], InterExt: [ext4, ext6], InterCyrillic: [cyr4, cyr6], InterGreek: [greek4, greek6] };
@@ -59,6 +59,9 @@ export function InvoicePdf({ inv, shape }) {
             {t.tax ? sum(`Tax (${num(inv.tax)}%)`, cash(t.tax)) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 9, borderTopWidth: 1.5, borderTopColor: inv.accent, borderTopStyle: 'solid' }}><Text style={bold}>Total due</Text><Text style={{ ...bold, fontSize: 15 }}>{cash(t.total)}</Text></View>
           </View>
+          {payLines(inv).length ? <View wrap={false} style={{ marginTop: 26 }}><Text style={{ ...bold, marginBottom: 3 }}>Payment information</Text>
+            {payLines(inv).map(([label, value]) => (label ? <View key={label} style={{ flexDirection: 'row', marginBottom: 2 }}><Text style={{ width: 80, ...soft }}>{label}</Text><Text style={{ flex: 1 }}>{value}</Text></View> : <Text key="other">{value}</Text>))}
+          </View> : null}
           {inv.showNotes && inv.notes.trim() ? <View style={{ marginTop: 26 }}><Text style={bold}>Notes</Text><Text>{inv.notes}</Text></View> : null}
         </View>
         <View fixed style={{ position: 'absolute', top: 802, left: 40, right: 40 }} render={({ pageNumber, totalPages }) => (totalPages > 1 ? <Text style={{ textAlign: 'right', fontSize: 8, ...soft }}>{`${inv.no}, page ${pageNumber} of ${totalPages}`}</Text> : null)} />

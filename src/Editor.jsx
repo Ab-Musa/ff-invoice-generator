@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, problems, quantity, statusOf, taxLine, TEMPLATES, TERMS, totals, UNITS } from './calc.js';
+import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, PAY_FIELDS, payLines, problems, quantity, statusOf, taxLine, TEMPLATES, TERMS, totals, UNITS } from './calc.js';
 import { LogoPicker, SizedLogo } from './logo.jsx';
 import { newItem, uid } from './store.js';
 import { Area, Confirm, Dialog, Options, saveBlob } from './ui.jsx';
 
-const DEFAULT_KEYS = ['from', 'fromAddr', 'fromTax', 'logo', 'logoSize', 'template', 'accent', 'currency', 'terms', 'tax', 'notes'];
+const DEFAULT_KEYS = ['from', 'fromAddr', 'fromTax', 'logo', 'logoSize', 'template', 'accent', 'currency', 'terms', 'tax', 'notes', ...PAY_FIELDS.map(([k]) => k)];
 const X = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
 
 export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
@@ -121,7 +121,16 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
                 {!preview && <button className="add" onClick={() => edit((i) => ({ items: [...i.items, newItem(i.items.at(-1)?.unit)] }))}>Add a line</button>}
               </div>
               <div className="cols2">
-                <div>{inv.showNotes && (!preview || inv.notes) && <><h2><label htmlFor="notes">Notes</label></h2><Area className="e" min={preview ? 1 : 4} placeholder="Bank details, payment link or a thank you" {...field('notes')} /></>}</div>
+                <div className="extras">
+                  {preview ? payLines(inv).length > 0 && <div><h2>Payment information</h2><div className="meta">{payLines(inv).map(([label, value]) => (label ? [<span className="soft" key={label}>{label}</span>, <span className="e" key={label + 1}>{value}</span>] : <span className="e wide" key="other">{value}</span>))}</div></div>
+                    : <div><h2>Payment information</h2>
+                      <div className="pay">
+                        {PAY_FIELDS.slice(0, 4).map(([k, label]) => <input className="e" key={k} aria-label={label} placeholder={label} autoComplete="off" {...field(k)} />)}
+                        <Area className="e" aria-label={PAY_FIELDS[4][1]} placeholder={PAY_FIELDS[4][2]} {...field('payOther')} />
+                      </div>
+                      {!payLines(inv).length && payLines(db.settings).length > 0 && <button className="link" onClick={() => edit(Object.fromEntries(PAY_FIELDS.map(([k]) => [k, db.settings[k]])))}>Use my saved payment information</button>}
+                    </div>}
+                  {inv.showNotes && (!preview || inv.notes) && <div><h2><label htmlFor="notes">Notes</label></h2><Area className="e" min={preview ? 1 : 4} placeholder="Payment terms or a thank you" {...field('notes')} /></div>}</div>
                 <div className="sums">
                   <div><span>Subtotal</span><span>{cash(t.subtotal)}</span></div>
                   {inv.showDiscount && <div><label>Discount % <input className="e" type="number" min="0" max="100" step="any" placeholder="0" {...field('discount')} /></label><span>−{cash(t.discount)}</span></div>}

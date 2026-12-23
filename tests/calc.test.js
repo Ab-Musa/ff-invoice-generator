@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { logoWidth, quantity, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
+import { payLines, logoWidth, quantity, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
 import { clean, copyInvoice, emptyDb, newInvoice, sampleDb } from '../src/store.js';
 
 const inv = (o) => ({ ...newInvoice(emptyDb()), ...o });
@@ -74,6 +74,14 @@ test('older invoices and clients gain the newer fields without changing totals',
   const i = db.invoices[0];
   assert.deepEqual([i.po, i.toTax, i.fromTax, i.items[0].unit, db.clients[0].taxId], ['', '', '', '', '']);
   assert.equal(totals(i).total, 30);
+});
+test('payment information prints only what is filled in', () => {
+  assert.deepEqual(payLines(inv({})), []);
+  assert.deepEqual(payLines(inv({ payNo: ' GB29 NWBK 6016 ', payOther: 'Branch 4' })), [['IBAN', 'GB29 NWBK 6016'], ['', 'Branch 4']]);
+  const db = clean({ invoices: [{ id: 'a' }], settings: { payBank: 'My Bank', payNo: 12345 } });
+  assert.equal(newInvoice(db).payBank, 'My Bank');
+  assert.deepEqual(payLines(newInvoice(db)), [['Bank', 'My Bank'], ['Account no.', '12345']]);
+  assert.deepEqual(payLines(db.invoices[0]), []);
 });
 test('a copy is a new draft', () => {
   const db = sampleDb(), c = copyInvoice(db, db.invoices[0]);
