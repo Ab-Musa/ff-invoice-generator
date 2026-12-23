@@ -32,7 +32,7 @@ export function InvoicePdf({ inv }) {
       <Page size="A4" style={{ fontFamily: Object.keys(files), fontSize: 10, lineHeight: 1.45, color: '#18181b', paddingTop: 36, paddingBottom: 48 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -36, padding: '36 40 26', backgroundColor: k.headBg, color: k.headFg, borderBottomWidth: k.line, borderBottomColor: inv.accent, borderBottomStyle: 'solid' }}>
           <View style={{ flexDirection: 'row', width: '58%' }}>
-            {inv.logo ? <Image src={inv.logo} style={{ width: 44, height: 44, objectFit: 'contain', marginRight: 12, backgroundColor: '#ffffff', borderRadius: 6 }} />
+            {inv.logo ? <Image src={inv.logo} style={{ maxWidth: 110, maxHeight: 44, objectFit: 'contain', alignSelf: 'flex-start', marginRight: 12, padding: inv.template === 'Modern' ? 4 : 0, backgroundColor: '#ffffff', borderRadius: 6 }} />
               : <View style={{ width: 44, height: 44, marginRight: 12, borderRadius: 8, backgroundColor: k.markBg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ ...bold, fontSize: 20, lineHeight: 1.2, color: k.markFg }}>{inv.from.trim()[0].toUpperCase()}</Text></View>}
             <View style={{ flex: 1 }}><Text style={{ ...bold, fontSize: 13, lineHeight: 1.45, marginBottom: 2 }}>{inv.from}</Text><Text>{inv.fromAddr}</Text></View>
           </View>

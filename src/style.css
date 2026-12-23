@@ -32,7 +32,10 @@ nav a{min-height:44px;padding:0 12px;display:flex;align-items:center;justify-con
 .chip{padding:3px 9px;border-radius:6px;font-size:13px;font-weight:600;background:#ececef;color:#3f3f46}.chip.Sent{background:#e3ebfd;color:#1b48bb}.chip.Overdue{background:#fde5e2;color:#a3200f}.chip.Paid{background:#dcf3e6;color:#14603a}
 .empty{padding:clamp(28px,6vw,64px);background:#f4f4f5;border-radius:12px;display:flex;flex-direction:column;gap:14px}.empty h2{font-size:22px}.empty p{max-width:52ch}
 .form{max-width:680px;display:flex;flex-direction:column;gap:14px}.form label:not(.btn),dialog label{display:block;font-weight:500}.form .field,dialog .field{margin-top:6px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.lead{margin-top:-18px}
-.logo{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff}
+.logo{flex:none;align-self:flex-start;width:auto;height:auto;max-width:140px;max-height:56px;object-fit:contain;border-radius:8px;background:#fff}
+.logo.framed{max-width:200px;max-height:80px;padding:8px;border:1px solid #e4e4e7}.brand .logo{max-width:72px;max-height:34px;align-self:center;border-radius:4px}
+.picker{display:flex;flex-direction:column;gap:10px}
+button.mark{border:1px dashed currentColor;padding:4px;cursor:pointer;font-family:inherit}.who button.mark{font-size:13px;line-height:1.2;font-weight:600}
 dialog{width:min(540px,calc(100vw - 32px));padding:24px;border:0;border-radius:14px;color:inherit;box-shadow:0 24px 64px rgba(24,24,27,.3)}dialog::backdrop{background:rgba(24,24,27,.45)}dialog h2{font-size:20px;margin-bottom:14px}dialog form{display:flex;flex-direction:column;gap:14px}dialog p{margin-bottom:12px}
 
 .editor{min-height:100vh;background:#f4f4f5;display:flex;flex-direction:column}
@@ -56,7 +59,7 @@ aside{padding:28px 24px;background:#fff;border-left:1px solid #e4e4e7;display:fl
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;padding:36px clamp(16px,4vw,44px) 28px}
 .who{flex:1 1 280px;min-width:0;display:flex;gap:14px}.who>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.who .mark{width:56px;height:56px;border-radius:12px;font-size:26px;background:var(--accent)}.who .name{font-size:18px;font-weight:600}
 .due{flex:0 1 240px;text-align:right}.total{font-size:34px;line-height:1.2;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
-.Modern .top{background:var(--accent);color:#fff}.Modern .top .mark{background:#fff;color:var(--accent)}.Modern .top .e{border-color:rgba(255,255,255,.4)}.Modern.pv .top .e{border-color:transparent}.Modern .top .e::placeholder{color:rgba(255,255,255,.85)}.Modern .top :focus-visible{outline-color:#fff}
+.Modern .top{background:var(--accent);color:#fff}.Modern .top .logo{padding:5px}.Modern .top .mark{background:#fff;color:var(--accent)}.Modern .top .e{border-color:rgba(255,255,255,.4)}.Modern.pv .top .e{border-color:transparent}.Modern .top .e::placeholder{color:rgba(255,255,255,.85)}.Modern .top :focus-visible{outline-color:#fff}
 .Classic .top{border-bottom:3px double var(--accent)}.Simple .who .mark{background:#f4f4f5;color:var(--accent)}
 .sheet{padding:28px clamp(16px,4vw,44px) 40px;display:flex;flex-direction:column;gap:28px}.sheet h2{font-size:14px;padding:0 0 4px 9px}
 .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:24px 40px}.to{display:flex;flex-direction:column;gap:4px}
@@ -81,3 +84,4 @@ aside{padding:28px 24px;background:#fff;border-left:1px solid #e4e4e7;display:fl
 .notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;padding:4px 24px;background:#e3ebfd;color:#173a94}.notice .row{gap:20px}
 .account{margin-top:auto;padding:0 12px;overflow-wrap:anywhere}
 @media(max-width:760px){.account{display:flex;align-items:center;justify-content:space-between;gap:12px}.account br{display:none}}
+@media(max-width:760px){.who{flex-wrap:wrap}.who>div{flex:1 1 200px}}

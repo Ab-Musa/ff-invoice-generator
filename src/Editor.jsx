@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, problems, statusOf, TEMPLATES, TERMS, totals } from './calc.js';
+import { LogoPicker } from './logo.jsx';
 import { newItem, uid } from './store.js';
 import { Area, Confirm, Dialog, Options, saveBlob } from './ui.jsx';
 
@@ -21,6 +22,9 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
     onChange: (e) => { const v = e.target.value; edit((i) => ({ items: i.items.map((x) => (x.id === it.id ? { ...x, [k]: v } : x)) })); }
   });
   const toggle = (k, label) => <label className="check"><input id={k} type="checkbox" checked={inv[k]} onChange={(e) => edit({ [k]: e.target.checked })} />{label}</label>;
+
+  // A logo added here is the brand logo, so new invoices get it too.
+  const setLogo = (logo) => { edit({ logo }); setDb((d) => ({ ...d, settings: { ...d.settings, logo } })); };
 
   const ready = () => { const p = problems(inv, db.invoices); setTodo(p); return !p.length; };
   async function pdf() {
@@ -68,7 +72,9 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
           <article className={`paper ${inv.template} ${preview ? 'pv' : ''}`} style={{ '--accent': inv.accent }}>
             <div className="top">
               <div className="who">
-                {inv.logo ? <img className="logo" src={inv.logo} alt="" /> : <span className="mark" aria-hidden="true">{(inv.from.trim()[0] || '?').toUpperCase()}</span>}
+                {inv.logo ? <img className="logo" src={inv.logo} alt="" />
+                  : !preview ? <button className="mark" onClick={() => document.getElementById('invoice-logo').click()}>Add logo</button>
+                  : <span className="mark" aria-hidden="true">{(inv.from.trim()[0] || '?').toUpperCase()}</span>}
                 <div>
                   <input className="e name" aria-label="Your business name" placeholder="Your business name" {...field('from')} />
                   <Area className="e" min={preview ? 1 : 3} aria-label="Your address and contact details" placeholder={preview ? '' : 'Your address and contact details'} {...field('fromAddr')} />
@@ -120,6 +126,10 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
           </article>
         </div>
         <aside aria-label="Invoice settings">
+          <section><h2>Brand logo</h2>
+            <LogoPicker id="invoice-logo" logo={inv.logo} brand={db.settings.logo} onLogo={setLogo} onRemove={() => edit({ logo: '' })} removeLabel="Remove from this invoice" />
+            {!inv.logo && !db.settings.logo && <p className="soft small">Shown on this invoice and new ones.</p>}
+          </section>
           <section><h2>Template</h2>
             <div className="templates">{TEMPLATES.map((n) => <button key={n} aria-pressed={n === inv.template} onClick={() => edit({ template: n })}><span aria-hidden="true" className={'thumb ' + n} style={{ '--accent': inv.accent }}><i /><b /><u /><u /><s /></span>{n}</button>)}</div>
           </section>

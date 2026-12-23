@@ -1,27 +1,8 @@
 import { useState } from 'react';
 import { CURRENCIES, TERMS, today } from './calc.js';
+import { LogoPicker } from './logo.jsx';
 import { clean } from './store.js';
 import { Area, Confirm, Options, saveBlob } from './ui.jsx';
-
-// Shrinks the logo so it doesn't fill the browser's storage.
-async function readLogo(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const w = img.naturalWidth || 400, h = img.naturalHeight || 400, k = Math.min(1, 400 / Math.max(w, h));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const png = c.toDataURL('image/png');
-    if (png.length < 300000) return png;
-    // Photos are far smaller as JPG, which has no transparency, so put white behind.
-    const x = c.getContext('2d');
-    x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85);
-  } finally { URL.revokeObjectURL(url); }
-}
 
 export default function Settings({ db, setDb, account }) {
   const [msg, setMsg] = useState('');
@@ -34,7 +15,7 @@ export default function Settings({ db, setDb, account }) {
     e.target.value = '';
     if (!file) return;
     setMsg('');
-    try { await fn(file); } catch (err) { setMsg(err instanceof SyntaxError ? 'This is not an invoice backup file.' : err.name === 'EncodingError' ? 'That image could not be read. Try a PNG or JPG.' : err.message); }
+    try { await fn(file); } catch (err) { setMsg(err instanceof SyntaxError ? 'This is not an invoice backup file.' : err.message); }
   };
   return (
     <>
@@ -44,11 +25,11 @@ export default function Settings({ db, setDb, account }) {
         <h2>Your business</h2>
         <label>Business name<input {...field('from')} /></label>
         <label>Address and contact details<Area min={3} {...field('fromAddr')} /></label>
-        <div className="row">
-          {s.logo && <img className="logo" src={s.logo} alt="Your logo" />}
-          <label className="btn">{s.logo ? 'Change logo' : 'Add a logo'}<input id="logo" type="file" accept="image/*" onChange={pick(async (f) => set({ logo: await readLogo(f) }))} /></label>
-          {s.logo && <button className="btn" onClick={() => set({ logo: '' })}>Remove logo</button>}
-        </div>
+      </section>
+      <section className="form">
+        <h2>Brand logo</h2>
+        <p>Your logo appears at the top of new invoices and their PDFs. PNG or JPG works best.</p>
+        <LogoPicker id="logo" logo={s.logo} onLogo={(logo) => set({ logo })} onRemove={() => set({ logo: '' })} />
       </section>
       <section className="form">
         <h2>Invoice defaults</h2>

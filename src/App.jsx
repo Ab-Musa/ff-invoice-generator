@@ -39,7 +39,7 @@ export default function App({ db, setDb, error, notice, account }) {
       {alert}{notice}
       <div className="shell">
         <div className="side">
-          <div className="brand"><span className="mark" aria-hidden="true">{name[0].toUpperCase()}</span><strong>{name}</strong></div>
+          <div className="brand">{db.settings.logo ? <img className="logo" src={db.settings.logo} alt="" /> : <span className="mark" aria-hidden="true">{name[0].toUpperCase()}</span>}<strong>{name}</strong></div>
           <nav aria-label="Main">
             {tabs.map(([to, label, count]) => <a key={to} href={'#/' + to} aria-current={view === to ? 'page' : undefined}><span>{label}</span><span className="count">{count}</span></a>)}
           </nav>
