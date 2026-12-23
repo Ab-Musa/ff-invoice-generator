@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LOGO_SIZE, logoWidth } from './calc.js';
 
 // Shrinks the logo so it doesn't fill the browser's storage.
 export async function readLogo(file) {
@@ -7,7 +8,7 @@ export async function readLogo(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const w = img.naturalWidth || 400, h = img.naturalHeight || 400, k = Math.min(1, 400 / Math.max(w, h));
+    const w = img.naturalWidth || 800, h = img.naturalHeight || 800, k = Math.min(1, 800 / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -20,7 +21,13 @@ export async function readLogo(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function LogoPicker({ id, logo, brand, onLogo, onRemove, removeLabel = 'Remove logo' }) {
+// The logo at its chosen size, once its shape is known.
+export function SizedLogo({ src, size, className = '', alt = '' }) {
+  const [shape, setShape] = useState(null);
+  return <img className={'logo sized ' + className} src={src} alt={alt} onLoad={(e) => setShape([e.target.naturalWidth || 1, e.target.naturalHeight || 1])} style={shape ? { width: logoWidth(...shape, size) } : { visibility: 'hidden', width: 56 }} />;
+}
+
+export function LogoPicker({ id, logo, size, onSize, sized, onBrand, onLogo, onRemove, removeLabel = 'Remove logo' }) {
   const [msg, setMsg] = useState('');
   const pick = async (e) => {
     const file = e.target.files[0];
@@ -32,12 +39,13 @@ export function LogoPicker({ id, logo, brand, onLogo, onRemove, removeLabel = 'R
   };
   return (
     <div className="picker">
-      {logo && <img className="logo framed" src={logo} alt="Your logo" />}
+      {logo && (sized ? <SizedLogo className="framed" src={logo} size={size} alt="Your logo" /> : <img className="logo framed" src={logo} alt="Your logo" />)}
       <div className="row">
         <label className="btn">{logo ? 'Change logo' : 'Upload logo'}<input id={id} type="file" accept="image/*" onChange={pick} /></label>
-        {!logo && brand && <button className="btn" onClick={() => { setMsg(''); onLogo(brand); }}>Use my brand logo</button>}
+        {!logo && onBrand && <button className="btn" onClick={() => { setMsg(''); onBrand(); }}>Use my brand logo</button>}
         {logo && <button className="btn" onClick={() => { setMsg(''); onRemove(); }}>{removeLabel}</button>}
       </div>
+      {logo && <label className="size">Logo size<span>{size}%</span><input type="range" aria-valuetext={size + '%'} min={LOGO_SIZE.min} max={LOGO_SIZE.max} step="10" value={size} onChange={(e) => onSize(Number(e.target.value))} /></label>}
       <div role="alert" className="red">{msg}</div>
     </div>
   );

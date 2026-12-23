@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, problems, statusOf, TEMPLATES, TERMS, totals } from './calc.js';
-import { LogoPicker } from './logo.jsx';
+import { LogoPicker, SizedLogo } from './logo.jsx';
 import { newItem, uid } from './store.js';
 import { Area, Confirm, Dialog, Options, saveBlob } from './ui.jsx';
 
-const DEFAULT_KEYS = ['from', 'fromAddr', 'logo', 'template', 'accent', 'currency', 'terms', 'tax', 'notes'];
+const DEFAULT_KEYS = ['from', 'fromAddr', 'logo', 'logoSize', 'template', 'accent', 'currency', 'terms', 'tax', 'notes'];
 const X = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
 
 export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
@@ -24,7 +24,8 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
   const toggle = (k, label) => <label className="check"><input id={k} type="checkbox" checked={inv[k]} onChange={(e) => edit({ [k]: e.target.checked })} />{label}</label>;
 
   // A logo added here is the brand logo, so new invoices get it too.
-  const setLogo = (logo) => { edit({ logo }); setDb((d) => ({ ...d, settings: { ...d.settings, logo } })); };
+  const setLogo = (logo) => { edit({ logo }); setDb((d) => ({ ...d, settings: { ...d.settings, logo, logoSize: inv.logoSize } })); };
+  const setLogoSize = (logoSize) => { edit({ logoSize }); if (inv.logo === db.settings.logo) setDb((d) => ({ ...d, settings: { ...d.settings, logoSize } })); };
 
   const ready = () => { const p = problems(inv, db.invoices); setTodo(p); return !p.length; };
   async function pdf() {
@@ -72,11 +73,11 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
           <article className={`paper ${inv.template} ${preview ? 'pv' : ''}`} style={{ '--accent': inv.accent }}>
             <div className="top">
               <div className="who">
-                {inv.logo ? <img className="logo" src={inv.logo} alt="" />
+                {inv.logo ? <SizedLogo src={inv.logo} size={inv.logoSize} />
                   : !preview ? <button className="mark" onClick={() => document.getElementById('invoice-logo').click()}>Add logo</button>
                   : <span className="mark" aria-hidden="true">{(inv.from.trim()[0] || '?').toUpperCase()}</span>}
                 <div>
-                  <input className="e name" aria-label="Your business name" placeholder="Your business name" {...field('from')} />
+                  <input className="e name" aria-label="Your name or business name" placeholder="Your name or business name" {...field('from')} />
                   <Area className="e" min={preview ? 1 : 3} aria-label="Your address and contact details" placeholder={preview ? '' : 'Your address and contact details'} {...field('fromAddr')} />
                 </div>
               </div>
@@ -86,9 +87,9 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
               <div className="cols2">
                 <div className="to">
                   <h2>Bill to</h2>
-                  <input className="e strong" aria-label="Client name" placeholder="Client name" {...field('to')} />
-                  {(!preview || inv.toEmail) && <input className="e" type="email" aria-label="Client email" placeholder="Client email" {...field('toEmail')} />}
-                  {(!preview || inv.toAddr) && <Area className="e" min={preview ? 1 : 2} aria-label="Client address" placeholder="Client address" {...field('toAddr')} />}
+                  <input className="e strong" aria-label="Company name" placeholder="Company name" {...field('to')} />
+                  {(!preview || inv.toEmail) && <input className="e" type="email" aria-label="Billing email" placeholder="Billing email" {...field('toEmail')} />}
+                  {(!preview || inv.toAddr) && <Area className="e" min={preview ? 1 : 2} aria-label="Company address" placeholder="Company address" {...field('toAddr')} />}
                 </div>
                 <div className="meta">
                   <label htmlFor="no">Invoice no.</label><input className="e" {...field('no')} />
@@ -104,7 +105,7 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
                   <thead><tr><th>Description</th><th className="r">Qty</th><th className="r">Price</th><th className="r">Amount</th>{!preview && <th aria-label="Remove" />}</tr></thead>
                   <tbody>{inv.items.map((it) => (
                     <tr key={it.id}>
-                      <td><Area className="e" aria-label="Description" placeholder="What did you do or sell?" {...itemField(it, 'desc')} /></td>
+                      <td><Area className="e" aria-label="Description" placeholder="What did you build? Example: API integration, hours" {...itemField(it, 'desc')} /></td>
                       <td><input className="e r" type="number" min="0" step="any" aria-label="Quantity" placeholder="Qty" {...itemField(it, 'qty')} /></td>
                       <td><input className="e r" type="number" min="0" step="any" aria-label="Price" placeholder="Price" {...itemField(it, 'rate')} /></td>
                       <td className="r amount">{cash(lineAmount(it))}</td>
@@ -127,7 +128,7 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
         </div>
         <aside aria-label="Invoice settings">
           <section><h2>Brand logo</h2>
-            <LogoPicker id="invoice-logo" logo={inv.logo} brand={db.settings.logo} onLogo={setLogo} onRemove={() => edit({ logo: '' })} removeLabel="Remove from this invoice" />
+            <LogoPicker id="invoice-logo" logo={inv.logo} size={inv.logoSize} onSize={setLogoSize} onBrand={db.settings.logo && (() => edit({ logo: db.settings.logo, logoSize: db.settings.logoSize }))} onLogo={setLogo} onRemove={() => edit({ logo: '' })} removeLabel="Remove from this invoice" />
             {!inv.logo && !db.settings.logo && <p className="soft small">Shown on this invoice and new ones.</p>}
           </section>
           <section><h2>Template</h2>

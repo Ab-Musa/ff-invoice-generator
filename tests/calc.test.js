@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
+import { logoWidth, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
 import { clean, copyInvoice, emptyDb, newInvoice, sampleDb } from '../src/store.js';
 
 const inv = (o) => ({ ...newInvoice(emptyDb()), ...o });
@@ -57,6 +57,13 @@ test('damaged backups are rejected or repaired', () => {
   assert.equal(db.invoices[0].logo, '');
   assert.equal(db.invoices[0].currency, 'USD');
   assert.notEqual(db.invoices[0].id, db.invoices[1].id);
+});
+test('logos keep their shape, and odd sizes are repaired', () => {
+  assert.equal(logoWidth(1600, 400, 100), 160);
+  assert.equal(logoWidth(1600, 400, 250), 400);
+  assert.equal(logoWidth(500, 500, 100), 56);
+  const size = (logoSize) => clean({ invoices: [], settings: { logoSize } }).settings.logoSize;
+  assert.deepEqual([undefined, 'x', 9999, 1, 150].map(size), [100, 100, 250, 50, 150]);
 });
 test('a copy is a new draft', () => {
   const db = sampleDb(), c = copyInvoice(db, db.invoices[0]);

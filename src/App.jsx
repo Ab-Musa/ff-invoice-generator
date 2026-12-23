@@ -33,7 +33,7 @@ export default function App({ db, setDb, error, notice, account }) {
 
   const view = ['clients', 'settings'].includes(path) ? path : '';
   const tabs = [['', 'Invoices', db.invoices.length], ['clients', 'Clients', db.clients.length], ['settings', 'Settings', '']];
-  const name = db.settings.from || 'Your business';
+  const name = db.settings.from || 'Your name';
   return (
     <>
       {alert}{notice}

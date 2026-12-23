@@ -22,14 +22,14 @@ export default function Settings({ db, setDb, account }) {
       <div className="head"><h1>Settings</h1></div>
       <p className="soft lead">New invoices start with these details. Invoices you already made don't change.</p>
       <section className="form">
-        <h2>Your business</h2>
-        <label>Business name<input {...field('from')} /></label>
+        <h2>Your details</h2>
+        <label>Your name or business name<input {...field('from')} /></label>
         <label>Address and contact details<Area min={3} {...field('fromAddr')} /></label>
       </section>
       <section className="form">
         <h2>Brand logo</h2>
         <p>Your logo appears at the top of new invoices and their PDFs. PNG or JPG works best.</p>
-        <LogoPicker id="logo" logo={s.logo} onLogo={(logo) => set({ logo })} onRemove={() => set({ logo: '' })} />
+        <LogoPicker id="logo" logo={s.logo} sized size={s.logoSize} onSize={(logoSize) => set({ logoSize })} onLogo={(logo) => set({ logo })} onRemove={() => set({ logo: '' })} />
       </section>
       <section className="form">
         <h2>Invoice defaults</h2>

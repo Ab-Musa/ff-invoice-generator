@@ -53,10 +53,14 @@ export function nextNumber(invoices) {
 }
 
 // What stops an invoice being ready for a client.
+export const LOGO_SIZE = { min: 50, max: 250 };
+// Width for a logo of any shape: at 100% it fits a 160 by 56 box.
+export const logoWidth = (w, h, size) => Math.round(Math.min(160 / w, 56 / h) * w * size / 100);
+
 export function problems(inv, invoices = []) {
   const out = [];
-  if (!inv.from.trim()) out.push('Add your business name');
-  if (!inv.to.trim()) out.push('Add the client name');
+  if (!inv.from.trim()) out.push('Add your name or business name');
+  if (!inv.to.trim()) out.push('Add the company you are billing');
   if (!inv.no.trim()) out.push('Add an invoice number');
   else if (invoices.some((x) => x.id !== inv.id && x.no.trim() === inv.no.trim())) out.push(`Another invoice is already numbered ${inv.no}`);
   if (!inv.issued) out.push('Add an issue date');

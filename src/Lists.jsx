@@ -19,7 +19,7 @@ export function Invoices({ db, create, patch, missing, account, loadSample }) {
       {missing && <p>That invoice no longer exists.</p>}
       <section className="empty">
         <h2>Create your first invoice</h2>
-        <p>Type straight onto the invoice, then download it as a PDF or email it. {account ? 'It saves to your account as you go.' : 'Everything stays in this browser.'}</p>
+        <p>Bill a company for your development work. Type straight onto the invoice, then download it as a PDF or email it. {account ? 'It saves to your account as you go.' : 'Everything stays in this browser.'}</p>
         <div className="row">
           <button className="btn primary" onClick={() => create()}>New invoice</button>
           {!db.clients.length && !db.settings.from && <button className="btn" onClick={loadSample}>Try it with sample data</button>}
@@ -101,7 +101,7 @@ export function Clients({ db, setDb, create }) {
               </span></td>
             </tr>))}</tbody>
         </table>
-      ) : <section className="empty"><h2>No saved clients</h2><p>Save the people you bill often, then fill in an invoice with one choice.</p></section>}
+      ) : <section className="empty"><h2>No saved clients</h2><p>Save the companies you bill often, then fill in an invoice with one choice.</p></section>}
       {edit && <Dialog title={edit.id ? 'Edit client' : 'Add client'} onClose={() => setEdit(null)}>
         <form onSubmit={save}>
           <label>Name<input className="field" required autoFocus {...field('name')} /></label>

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { addDays, COLORS, CURRENCIES, nextNumber, TEMPLATES, TERMS, today } from './calc.js';
+import { addDays, COLORS, CURRENCIES, LOGO_SIZE, nextNumber, TEMPLATES, TERMS, today } from './calc.js';
 
 export const KEY = 'invoice-generator:v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-const DEFAULTS = { from: '', fromAddr: '', logo: '', template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '' };
+const DEFAULTS = { from: '', fromAddr: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '' };
 export const emptyDb = () => ({ v: 1, settings: { ...DEFAULTS }, clients: [], invoices: [] });
 
 const str = (v, fallback = '') => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : fallback);
@@ -14,6 +14,7 @@ const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const look = (s) => ({
   from: str(s.from), fromAddr: str(s.fromAddr),
   logo: /^data:image\/(png|jpeg);base64,/.test(s.logo) ? s.logo : '',
+  logoSize: Math.min(LOGO_SIZE.max, Math.max(LOGO_SIZE.min, Number(s.logoSize) || 100)),
   template: oneOf(s.template, TEMPLATES, 'Modern'),
   accent: /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : COLORS[0][1],
   currency: oneOf(s.currency, Object.keys(CURRENCIES), 'USD'),
@@ -68,11 +69,11 @@ export function copyInvoice(db, inv) {
 
 export function sampleDb() {
   const db = emptyDb();
-  db.settings = { ...db.settings, from: 'Marlow Design Studio', fromAddr: '14 Quay Street\nBristol BS1 4RD\nbilling@marlow.example', tax: '7.5', notes: 'Please pay by bank transfer and quote the invoice number.\nThank you for your business.' };
+  db.settings = { ...db.settings, from: 'Sam Carter', fromAddr: 'Freelance software developer\n14 Quay Street, Bristol BS1 4RD\nsam@carter.example', tax: '7.5', notes: 'Please pay by bank transfer and quote the invoice number.\nThank you for your business.' };
   db.clients = [
-    ['Northgate Books', 'accounts@northgate.example', '82 Mill Road\nCambridge CB1 2AS'],
-    ['Harlow Coffee', 'hello@harlow.example', '5 Station Parade\nLeeds LS1 4DT'],
-    ['Fenwick Joinery', 'office@fenwick.example', 'Unit 3, Dock Lane\nHull HU1 2PQ']
+    ['Northgate Software Ltd', 'accounts@northgate.example', '82 Mill Road\nCambridge CB1 2AS'],
+    ['Harlow Health', 'billing@harlow.example', '5 Station Parade\nLeeds LS1 4DT'],
+    ['Fenwick Logistics', 'accounts@fenwick.example', 'Unit 3, Dock Lane\nHull HU1 2PQ']
   ].map(([name, email, address]) => ({ id: uid(), name, email, address }));
   const make = (client, ago, status, items, extra) => {
     const c = db.clients[client], issued = addDays(today(), -ago);
@@ -81,11 +82,11 @@ export function sampleDb() {
       items: items.map(([desc, qty, rate]) => ({ id: uid(), desc, qty, rate })), showTax: false, ...extra
     });
   };
-  make(1, 74, 'Paid', [['Menu design', '1', '1250']]);
-  make(0, 55, 'Paid', [['Poster series', '5', '290']]);
-  make(2, 40, 'Sent', [['Van livery design', '1', '2650']]);
-  make(1, 7, 'Sent', [['Packaging artwork', '4', '460']]);
-  make(0, 0, 'Draft', [['Brand identity design', '1', '2400'], ['Website page design', '6', '320'], ['Photo retouching, hours', '4.5', '80']], { showTax: true, showDiscount: true, discount: '5' });
+  make(1, 74, 'Paid', [['Website speed fixes', '1', '1250']]);
+  make(0, 55, 'Paid', [['Bug fixing, days', '5', '290']]);
+  make(2, 40, 'Sent', [['Booking system, first milestone', '1', '2650']]);
+  make(1, 7, 'Sent', [['API integration, days', '4', '460']]);
+  make(0, 0, 'Draft', [['Customer portal, fixed price', '1', '2400'], ['Extra features, days', '6', '320'], ['Support, hours', '4.5', '80']], { showTax: true, showDiscount: true, discount: '5' });
   return db;
 }
 

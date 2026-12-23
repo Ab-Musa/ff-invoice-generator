@@ -1,6 +1,6 @@
 # FF Invoice Generator
 
-Make, track and download invoices. People log in with Google, and their invoices are saved to their own account in Firebase. The site itself is static, so GitHub Pages can host it.
+Invoicing for solo developers who bill companies. Make, track and download invoices. People log in with Google, and their invoices are saved to their own account in Firebase. The site itself is static, so GitHub Pages can host it.
 
 Until `firebase-config.js` is filled in there is no login, and invoices are saved only in the browser.
 

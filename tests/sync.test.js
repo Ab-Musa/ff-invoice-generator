@@ -79,7 +79,7 @@ test('big restores are split and lose nothing', () => {
 });
 test('older local invoices join an account without replacing its settings', () => {
   const mine = emptyDb(), local = sampleDb();
-  assert.equal(addLocal(mine, local).settings.from, 'Marlow Design Studio');
+  assert.equal(addLocal(mine, local).settings.from, 'Sam Carter');
   mine.settings.from = 'Me'; mine.invoices = [local.invoices[0]];
   const out = addLocal(mine, local);
   assert.equal(out.settings.from, 'Me');
