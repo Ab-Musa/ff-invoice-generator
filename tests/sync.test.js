@@ -33,7 +33,7 @@ test('invoices appear on a second device, and nothing is sent back needlessly', 
   const c = cloud(), a = await device(c);
   a.sync.set(sampleDb()); await pause(30);
   const sent = c.commits, b = await device(c); await pause(20);
-  assert.equal(b.db.invoices.length, 5);
+  assert.equal(b.db.invoices.length, 6);
   assert.equal(stable(b.db.settings), stable(a.db.settings));
   assert.equal(c.commits, sent);
 });
@@ -83,5 +83,5 @@ test('older local invoices join an account without replacing its settings', () =
   mine.settings.from = 'Me'; mine.invoices = [local.invoices[0]];
   const out = addLocal(mine, local);
   assert.equal(out.settings.from, 'Me');
-  assert.equal(out.invoices.length, 5);
+  assert.equal(out.invoices.length, 6);
 });

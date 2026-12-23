@@ -2,8 +2,23 @@ export const CURRENCIES = {
   USD: 'US dollar', EUR: 'Euro', GBP: 'British pound', NGN: 'Nigerian naira', INR: 'Indian rupee',
   CAD: 'Canadian dollar', AUD: 'Australian dollar', GHS: 'Ghanaian cedi', KES: 'Kenyan shilling', ZAR: 'South African rand'
 };
-export const COLORS = [['Blue', '#1f56e0'], ['Teal', '#0f766e'], ['Plum', '#86198f'], ['Red', '#b91c1c'], ['Black', '#18181b']];
+// The first colour is the default: FutureForge's own blue.
+export const COLORS = [['FutureForge blue', '#1b409d'], ['Bright blue', '#3367ee'], ['Navy', '#030e30'], ['Teal', '#0a5f68'], ['Claret', '#990f3d'], ['Black', '#1a1a1a']];
+export const INK = '#1a1a1a';
 export const TEMPLATES = ['Modern', 'Classic', 'Simple'];
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 4.5; // too pale for white text
+};
+// Colours for each part of an invoice, on screen and in the PDF. Any accent stays readable.
+export function lookOf({ template, accent }) {
+  const on = light(accent) ? INK : '#ffffff', text = light(accent) ? INK : accent, modern = template === 'Modern', classic = template === 'Classic';
+  return {
+    headBg: modern ? accent : '#ffffff', headFg: modern ? on : INK, wordFg: modern ? on : classic ? text : INK, line: classic ? accent : '',
+    markBg: modern ? on : accent, markFg: modern ? (on === INK ? '#ffffff' : accent) : on, text
+  };
+}
+
 export const TERMS = { 0: 'Due on receipt', 7: '7 days', 14: '14 days', 30: '30 days', 60: '60 days', custom: 'Custom date' };
 
 export const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -45,6 +60,9 @@ export function totals(inv) {
 export const money = (value, currency) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(value);
 
+// For headlines: no cents when there are none.
+export const moneyShort = (value, currency) => { const s = money(value, currency); return value % 1 ? s : s.replace(/\.00$/, ''); };
+
 const pad = (n) => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -61,8 +79,21 @@ export function longDate(iso, month = 'long') {
   return p ? new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric', timeZone: 'UTC' }) : 'not set';
 }
 
+export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+// 11 Dec, with the year only when it is not obvious.
+export const dayMonth = (iso, now = today()) => (Math.abs(daysBetween(now, iso)) > 300 ? longDate(iso, 'short') : longDate(iso, 'short').replace(/ \d{4}$/, ''));
+
 export const statusOf = (inv, now = today()) =>
   inv.status === 'Sent' && inv.due && inv.due < now ? 'Overdue' : inv.status;
+
+// Unpaid invoices in one currency, soonest due first, with what is late.
+export function owed(invoices, currency, now = today()) {
+  const items = invoices.filter((i) => i.status === 'Sent' && i.currency === currency)
+    .map((inv) => ({ inv, total: totals(inv).total, late: statusOf(inv, now) === 'Overdue', days: inv.due ? daysBetween(now, inv.due) : null }))
+    .sort((a, b) => (a.inv.due || '9').localeCompare(b.inv.due || '9'));
+  const add = (rows) => round2(rows.reduce((sum, r) => sum + r.total, 0));
+  return { items, total: add(items), late: add(items.filter((i) => i.late)) };
+}
 
 // Keeps the prefix and zero padding of the highest-numbered invoice.
 export function nextNumber(invoices) {

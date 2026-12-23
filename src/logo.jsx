@@ -26,9 +26,9 @@ export async function readLogo(file) {
 }
 
 // The logo at its chosen size, once its shape is known.
-export function SizedLogo({ src, size, className = '', alt = '' }) {
+export function SizedLogo({ src, size, scale = 1, className = '', alt = '' }) {
   const [shape, setShape] = useState(null);
-  return <img className={'logo sized ' + className} src={src} alt={alt} onLoad={(e) => setShape([e.target.naturalWidth || 1, e.target.naturalHeight || 1])} style={shape ? { width: logoWidth(...shape, size) } : { visibility: 'hidden', width: 56 }} />;
+  return <img className={'logo sized ' + className} src={src} alt={alt} onLoad={(e) => setShape([e.target.naturalWidth || 1, e.target.naturalHeight || 1])} style={shape ? { width: logoWidth(...shape, size) * scale } : { visibility: 'hidden', width: 56 }} />;
 }
 
 export function LogoPicker({ id, logo, size, onSize, sized, onBrand, onLogo, onRemove, removeLabel = 'Remove logo' }) {

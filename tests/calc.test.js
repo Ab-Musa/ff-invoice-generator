@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { payLines, logoWidth, quantity, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
+import { COLORS, dayMonth, lookOf, moneyShort, owed, payLines, logoWidth, quantity, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
 import { clean, copyInvoice, emptyDb, newInvoice, sampleDb } from '../src/store.js';
 
 const inv = (o) => ({ ...newInvoice(emptyDb()), ...o });
@@ -53,7 +53,7 @@ test('damaged backups are rejected or repaired', () => {
   assert.throws(() => clean({ hello: 1 }));
   assert.throws(() => clean(null));
   const db = clean({ invoices: [{ id: 'a', accent: 'red;x', logo: 'https://x.test/a.png', currency: 'ZZZ', items: null }, { id: 'a' }] });
-  assert.equal(db.invoices[0].accent, '#1f56e0');
+  assert.equal(db.invoices[0].accent, '#1b409d');
   assert.equal(db.invoices[0].logo, '');
   assert.equal(db.invoices[0].currency, 'USD');
   assert.notEqual(db.invoices[0].id, db.invoices[1].id);
@@ -86,6 +86,26 @@ test('payment information prints only what is filled in', () => {
 test('a copy is a new draft', () => {
   const db = sampleDb(), c = copyInvoice(db, db.invoices[0]);
   assert.equal(c.status, 'Draft');
-  assert.equal(c.no, 'INV-0006');
+  assert.equal(c.no, 'INV-0007');
   assert.equal(c.issued, today());
+});
+test('what is owed: late first, one currency at a time', () => {
+  const at = (o, rate) => inv({ status: 'Sent', items: [{ unit: 'fixed', qty: '1', rate }], ...o });
+  const r = owed([at({ due: '2027-01-04' }, '3200'), at({ due: '2026-12-11' }, '1840.5'), at({ due: '2026-12-23', currency: 'EUR' }, '9'), at({ due: '2026-12-23' }, '10'), at({ status: 'Paid' }, '7'), at({ status: 'Draft' }, '7')], 'USD', '2026-12-23');
+  assert.deepEqual([r.total, r.late], [5050.5, 1840.5]);
+  assert.deepEqual(r.items.map((i) => [i.days, i.late]), [[-12, true], [0, false], [12, false]]);
+  assert.deepEqual(owed([at({ due: '' }, '5')], 'USD').items.map((i) => [i.days, i.late]), [[null, false]]);
+});
+test('headline money and short dates', () => {
+  assert.deepEqual([moneyShort(8350, 'USD'), moneyShort(8350.5, 'USD')], ['$8,350', '$8,350.50']);
+  assert.deepEqual([dayMonth('2027-01-04', '2026-12-23'), dayMonth('2025-01-04', '2026-12-23')], ['4 Jan', '4 Jan 2025']);
+});
+test('pale colours get dark text', () => {
+  assert.deepEqual([lookOf({ template: 'Modern', accent: '#ffca09' }).headFg, lookOf({ template: 'Classic', accent: '#ffca09' }).text], ['#1a1a1a', '#1a1a1a']);
+  for (const [, accent] of COLORS) assert.equal(lookOf({ template: 'Modern', accent }).headFg, '#ffffff');
+});
+test('the new default colour reaches settings but not invoices already made', () => {
+  const db = clean({ settings: { accent: '#1f56e0' }, invoices: [{ id: 'a', accent: '#1f56e0' }] });
+  assert.deepEqual([db.settings.accent, db.invoices[0].accent, emptyDb().settings.accent], ['#1b409d', '#1f56e0', '#1b409d']);
+  assert.equal(clean({ settings: { accent: '#b91c1c' }, invoices: [] }).settings.accent, '#b91c1c');
 });

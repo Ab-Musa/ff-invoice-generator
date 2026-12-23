@@ -5,6 +5,7 @@ export const KEY = 'invoice-generator:v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 const PAY_KEYS = PAY_FIELDS.map(([k]) => k);
+const OLD_BLUE = '#1f56e0'; // the default before the redesign
 const DEFAULTS = { from: '', fromAddr: '', fromTax: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '', ...Object.fromEntries(PAY_KEYS.map((k) => [k, ''])) };
 export const emptyDb = () => ({ v: 1, settings: { ...DEFAULTS }, clients: [], invoices: [] });
 
@@ -29,11 +30,14 @@ const uniqueIds = (rows) => {
   return rows.map((r) => { const id = goodId(r.id) && !seen.has(r.id) ? r.id : uid(); seen.add(id); return { ...r, id }; });
 };
 
-export const cleanSettings = (raw) => look(raw || {});
+export const cleanSettings = (raw) => {
+  const s = look(raw || {});
+  return s.accent === OLD_BLUE ? { ...s, accent: COLORS[0][1] } : s;
+};
 export const cleanClient = (c) => ({ id: str(c.id), name: str(c.name), email: str(c.email), address: str(c.address), taxId: str(c.taxId) });
 export const cleanInvoice = (i) => ({
   ...look(i), id: str(i.id), no: str(i.no), po: str(i.po), status: oneOf(i.status, ['Draft', 'Sent', 'Paid'], 'Draft'),
-  issued: date(i.issued), due: date(i.due), to: str(i.to), toEmail: str(i.toEmail), toAddr: str(i.toAddr), toTax: str(i.toTax),
+  issued: date(i.issued), due: date(i.due), paidOn: date(i.paidOn), to: str(i.to), toEmail: str(i.toEmail), toAddr: str(i.toAddr), toTax: str(i.toTax),
   discount: str(i.discount), showDiscount: !!i.showDiscount, showTax: !!i.showTax, showNotes: !!i.showNotes,
   items: uniqueIds(list(i.items).map((x) => ({ id: str(x.id), desc: str(x.desc), unit: oneOf(x.unit, Object.keys(UNITS), ''), qty: str(x.qty), rate: str(x.rate) })))
 });
@@ -55,7 +59,7 @@ export function newInvoice(db) {
   const s = db.settings, issued = today();
   return {
     ...s, id: uid(), no: nextNumber(db.invoices), po: '', status: 'Draft', issued,
-    due: addDays(issued, s.terms === 'custom' ? 30 : s.terms), to: '', toEmail: '', toAddr: '', toTax: '',
+    due: addDays(issued, s.terms === 'custom' ? 30 : s.terms), paidOn: '', to: '', toEmail: '', toAddr: '', toTax: '',
     discount: '', showDiscount: false, showTax: !!s.tax, showNotes: true, items: [newItem()]
   };
 }
@@ -63,7 +67,7 @@ export function newInvoice(db) {
 export function copyInvoice(db, inv) {
   const issued = today();
   return {
-    ...inv, id: uid(), no: nextNumber(db.invoices), status: 'Draft', issued,
+    ...inv, id: uid(), no: nextNumber(db.invoices), status: 'Draft', issued, paidOn: '',
     due: addDays(issued, inv.terms === 'custom' ? 30 : inv.terms), items: inv.items.map((i) => ({ ...i, id: uid() }))
   };
 }
@@ -79,7 +83,7 @@ export function sampleDb() {
   const make = (client, ago, status, items, extra) => {
     const c = db.clients[client], issued = addDays(today(), -ago);
     db.invoices.push({
-      ...newInvoice(db), issued, due: addDays(issued, 30), status, to: c.name, toEmail: c.email, toAddr: c.address, toTax: c.taxId,
+      ...newInvoice(db), issued, due: addDays(issued, 30), paidOn: status === 'Paid' ? addDays(issued, 21) : '', status, to: c.name, toEmail: c.email, toAddr: c.address, toTax: c.taxId,
       items: items.map(([desc, unit, qty, rate]) => ({ id: uid(), desc, unit, qty, rate })), showTax: false, ...extra
     });
   };
@@ -87,6 +91,7 @@ export function sampleDb() {
   make(0, 55, 'Paid', [['Bug fixing', 'days', '5', '290']]);
   make(2, 40, 'Sent', [['Booking system, first milestone', 'fixed', '1', '2650']]);
   make(1, 7, 'Sent', [['API integration', 'days', '4', '460']]);
+  make(0, 18, 'Sent', [['Reporting dashboard', 'fixed', '1', '3200']]);
   make(0, 0, 'Draft', [['Customer portal', 'fixed', '1', '2400'], ['Extra features', 'days', '6', '320'], ['Support', 'hours', '4.5', '80']], { showTax: true, showDiscount: true, discount: '5', po: 'PO-20418' });
   return db;
 }

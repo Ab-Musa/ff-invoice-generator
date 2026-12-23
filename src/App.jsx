@@ -4,6 +4,7 @@ import { copyInvoice, newInvoice, sampleDb } from './store.js';
 import Editor from './Editor.jsx';
 import { Clients, Invoices } from './Lists.jsx';
 import Settings from './Settings.jsx';
+import { Mark } from './ui.jsx';
 
 const route = () => location.hash.replace(/^#\/?/, '');
 export const go = (to) => { location.hash = '/' + to; };
@@ -29,28 +30,22 @@ export default function App({ db, setDb, error, notice, account }) {
 
   const inv = editing && db.invoices.find((i) => i.id === editing);
   const alert = error && <div className="alert" role="alert">{error}</div>;
-  if (inv) return <>{alert}<Editor key={inv.id} inv={inv} db={db} setDb={setDb} patch={(o) => patchInvoice(inv.id, o)} duplicate={duplicate} remove={remove} /></>;
+  if (inv) return <>{alert}<Editor failed={!!error} key={inv.id} inv={inv} db={db} setDb={setDb} patch={(o) => patchInvoice(inv.id, o)} duplicate={duplicate} remove={remove} /></>;
 
   const view = ['clients', 'settings'].includes(path) ? path : '';
-  const tabs = [['', 'Invoices', db.invoices.length], ['clients', 'Clients', db.clients.length], ['settings', 'Settings', '']];
-  const name = db.settings.from || 'Your name';
   return (
     <>
       {alert}{notice}
-      <div className="shell">
-        <div className="side">
-          <div className="brand">{db.settings.logo ? <img className="logo" src={db.settings.logo} alt="" /> : <span className="mark" aria-hidden="true">{name[0].toUpperCase()}</span>}<strong>{name}</strong></div>
-          <nav aria-label="Main">
-            {tabs.map(([to, label, count]) => <a key={to} href={'#/' + to} aria-current={view === to ? 'page' : undefined}><span>{label}</span><span className="count">{count}</span></a>)}
-          </nav>
-          {account && <div className="account"><div className="small soft">Logged in as{' '}<br />{account.email}</div><button className="link" onClick={account.logOut}>Log out</button></div>}
-        </div>
-        <main>
-          {view === 'clients' ? <Clients db={db} setDb={setDb} create={create} />
-            : view === 'settings' ? <Settings db={db} setDb={setDb} account={account} />
-            : <Invoices db={db} create={create} patch={patchInvoice} missing={!!editing} account={account} loadSample={() => setDb(sampleDb())} />}
-        </main>
-      </div>
+      <header className="bar">
+        <a className="brand" href="#/"><Mark /><span>Invoice Generator</span></a>
+        <nav aria-label="Main">{[['', 'Invoices'], ['clients', 'Clients'], ['settings', 'Settings']].map(([to, label]) => <a key={to} href={'#/' + to} aria-current={view === to ? 'page' : undefined}>{label}</a>)}</nav>
+        <button className="btn primary" onClick={() => create()}>New invoice</button>
+      </header>
+      <main className="page">
+        {view === 'clients' ? <Clients db={db} setDb={setDb} create={create} />
+          : view === 'settings' ? <Settings db={db} setDb={setDb} account={account} />
+          : <Invoices db={db} create={create} patch={patchInvoice} missing={!!editing} account={account} loadSample={() => setDb(sampleDb())} />}
+      </main>
     </>
   );
 }
