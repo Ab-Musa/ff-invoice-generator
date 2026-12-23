@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { logoWidth, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
+import { logoWidth, quantity, addDays, isBlank, nextNumber, problems, round2, statusOf, today, totals } from '../src/calc.js';
 import { clean, copyInvoice, emptyDb, newInvoice, sampleDb } from '../src/store.js';
 
 const inv = (o) => ({ ...newInvoice(emptyDb()), ...o });
@@ -64,6 +64,16 @@ test('logos keep their shape, and odd sizes are repaired', () => {
   assert.equal(logoWidth(500, 500, 100), 56);
   const size = (logoSize) => clean({ invoices: [], settings: { logoSize } }).settings.logoSize;
   assert.deepEqual([undefined, 'x', 9999, 1, 150].map(size), [100, 100, 250, 50, 150]);
+});
+test('hours, days and fixed prices', () => {
+  assert.equal(totals(inv({ items: [{ unit: 'hours', qty: '4.5', rate: '80' }, { unit: 'days', qty: '2', rate: '300' }, { unit: 'fixed', qty: '9', rate: '1000' }] })).subtotal, 1960);
+  assert.deepEqual([['hours', '1'], ['days', '2.5'], ['fixed', '3'], ['', '3']].map(([unit, qty]) => quantity({ unit, qty })), ['1 hour', '2.5 days', 'Fixed price', '3']);
+});
+test('older invoices and clients gain the newer fields without changing totals', () => {
+  const db = clean({ clients: [{ id: 'c', name: 'Old' }], invoices: [{ id: 'a', items: [{ id: 'x', desc: 'Work', qty: '3', rate: '10' }] }] });
+  const i = db.invoices[0];
+  assert.deepEqual([i.po, i.toTax, i.fromTax, i.items[0].unit, db.clients[0].taxId], ['', '', '', '', '']);
+  assert.equal(totals(i).total, 30);
 });
 test('a copy is a new draft', () => {
   const db = sampleDb(), c = copyInvoice(db, db.invoices[0]);

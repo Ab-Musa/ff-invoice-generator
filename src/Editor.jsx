@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, problems, statusOf, TEMPLATES, TERMS, totals } from './calc.js';
+import { addDays, COLORS, CURRENCIES, lineAmount, longDate, money, problems, quantity, statusOf, taxLine, TEMPLATES, TERMS, totals, UNITS } from './calc.js';
 import { LogoPicker, SizedLogo } from './logo.jsx';
 import { newItem, uid } from './store.js';
 import { Area, Confirm, Dialog, Options, saveBlob } from './ui.jsx';
 
-const DEFAULT_KEYS = ['from', 'fromAddr', 'logo', 'logoSize', 'template', 'accent', 'currency', 'terms', 'tax', 'notes'];
+const DEFAULT_KEYS = ['from', 'fromAddr', 'fromTax', 'logo', 'logoSize', 'template', 'accent', 'currency', 'terms', 'tax', 'notes'];
 const X = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
 
 export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
@@ -43,13 +43,13 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
     } finally { setBusy(false); }
   }
 
-  const client = db.clients.find((c) => c.name === inv.to.trim() && c.email === inv.toEmail && c.address === inv.toAddr);
+  const client = db.clients.find((c) => c.name === inv.to.trim() && c.email === inv.toEmail && c.address === inv.toAddr && c.taxId === inv.toTax);
   const pickClient = (id) => {
     const c = db.clients.find((x) => x.id === id);
-    edit(c ? { to: c.name, toEmail: c.email, toAddr: c.address } : { to: '', toEmail: '', toAddr: '' });
+    edit(c ? { to: c.name, toEmail: c.email, toAddr: c.address, toTax: c.taxId } : { to: '', toEmail: '', toAddr: '', toTax: '' });
   };
   const saveClient = () => {
-    const name = inv.to.trim(), o = { name, email: inv.toEmail, address: inv.toAddr };
+    const name = inv.to.trim(), o = { name, email: inv.toEmail, address: inv.toAddr, taxId: inv.toTax };
     setDb((d) => ({ ...d, clients: d.clients.some((c) => c.name === name) ? d.clients.map((c) => (c.name === name ? { ...c, ...o } : c)) : [...d.clients, { id: uid(), ...o }] }));
     setNote('Client saved');
   };
@@ -79,6 +79,7 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
                 <div>
                   <input className="e name" aria-label="Your name or business name" placeholder="Your name or business name" {...field('from')} />
                   <Area className="e" min={preview ? 1 : 3} aria-label="Your address and contact details" placeholder={preview ? '' : 'Your address and contact details'} {...field('fromAddr')} />
+                  {preview ? inv.fromTax.trim() && <span className="e">{taxLine(inv.fromTax)}</span> : <input className="e" aria-label="Your tax or VAT ID" placeholder="Your tax or VAT ID, if you have one" {...field('fromTax')} />}
                 </div>
               </div>
               <div className="due"><div>Amount due</div><div className="total">{cash(t.total)}</div><div>by {longDate(inv.due)}</div></div>
@@ -90,9 +91,11 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
                   <input className="e strong" aria-label="Company name" placeholder="Company name" {...field('to')} />
                   {(!preview || inv.toEmail) && <input className="e" type="email" aria-label="Billing email" placeholder="Billing email" {...field('toEmail')} />}
                   {(!preview || inv.toAddr) && <Area className="e" min={preview ? 1 : 2} aria-label="Company address" placeholder="Company address" {...field('toAddr')} />}
+                  {preview ? inv.toTax.trim() && <span className="e">{taxLine(inv.toTax)}</span> : <input className="e" aria-label="Company tax or VAT ID" placeholder="Company tax or VAT ID, if needed" {...field('toTax')} />}
                 </div>
                 <div className="meta">
                   <label htmlFor="no">Invoice no.</label><input className="e" {...field('no')} />
+                  {(!preview || inv.po.trim()) && <><label htmlFor="po">PO number</label><input className="e" placeholder="Optional" {...field('po')} /></>}
                   <label htmlFor="issued">Issued</label>
                   {preview ? <span className="e">{longDate(inv.issued)}</span> : <input className="e" type="date" {...field('issued')} onChange={(e) => { const v = e.target.value; edit((i) => (i.terms === 'custom' ? { issued: v } : { issued: v, due: addDays(v, i.terms) })); }} />}
                   {!preview && <><label htmlFor="terms">Terms</label><select className="e" id="terms" value={inv.terms} onChange={(e) => { const v = e.target.value; edit((i) => (v === 'custom' ? { terms: v } : { terms: v, due: addDays(i.issued, v) })); }}><Options map={TERMS} /></select></>}
@@ -102,17 +105,20 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
               </div>
               <div>
                 <table className="items">
-                  <thead><tr><th>Description</th><th className="r">Qty</th><th className="r">Price</th><th className="r">Amount</th>{!preview && <th aria-label="Remove" />}</tr></thead>
+                  <thead><tr><th>Description</th><th className={preview ? 'r' : undefined}>Quantity</th><th className="r">Price</th><th className="r">Amount</th>{!preview && <th aria-label="Remove" />}</tr></thead>
                   <tbody>{inv.items.map((it) => (
                     <tr key={it.id}>
-                      <td><Area className="e" aria-label="Description" placeholder="What did you build? Example: API integration, hours" {...itemField(it, 'desc')} /></td>
-                      <td><input className="e r" type="number" min="0" step="any" aria-label="Quantity" placeholder="Qty" {...itemField(it, 'qty')} /></td>
+                      <td><Area className="e" aria-label="Description" placeholder="What did you build? Example: API integration" {...itemField(it, 'desc')} /></td>
+                      <td>{preview ? <span className="e r">{quantity(it)}</span> : <div className="qty">
+                        {it.unit !== 'fixed' && <input className="e r" type="number" min="0" step="any" aria-label="Quantity" placeholder="0" {...itemField(it, 'qty')} />}
+                        <select className="e" aria-label="Charged by" {...itemField(it, 'unit')} readOnly={undefined}><Options map={UNITS} /></select>
+                      </div>}</td>
                       <td><input className="e r" type="number" min="0" step="any" aria-label="Price" placeholder="Price" {...itemField(it, 'rate')} /></td>
                       <td className="r amount">{cash(lineAmount(it))}</td>
                       {!preview && <td className="r"><button className="x" aria-label={`Remove ${it.desc || 'line'}`} onClick={() => edit((i) => ({ items: i.items.filter((x) => x.id !== it.id) }))}><X /></button></td>}
                     </tr>))}</tbody>
                 </table>
-                {!preview && <button className="add" onClick={() => edit((i) => ({ items: [...i.items, newItem()] }))}>Add a line</button>}
+                {!preview && <button className="add" onClick={() => edit((i) => ({ items: [...i.items, newItem(i.items.at(-1)?.unit)] }))}>Add a line</button>}
               </div>
               <div className="cols2">
                 <div>{inv.showNotes && (!preview || inv.notes) && <><h2><label htmlFor="notes">Notes</label></h2><Area className="e" min={preview ? 1 : 4} placeholder="Bank details, payment link or a thank you" {...field('notes')} /></>}</div>
@@ -163,7 +169,7 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
 function Send({ inv, total, pdf, busy, onClose, onSent }) {
   const [to, setTo] = useState(inv.toEmail);
   const [subject, setSubject] = useState(`Invoice ${inv.no} from ${inv.from}`);
-  const [body, setBody] = useState(`Hi ${inv.to},\n\nPlease find invoice ${inv.no} for ${total} attached. It is due by ${longDate(inv.due)}.\n\nThank you,\n${inv.from}`);
+  const [body, setBody] = useState(`Hi ${inv.to},\n\nPlease find invoice ${inv.no}${inv.po.trim() ? ` (PO ${inv.po.trim().replace(/^PO[\s:#-]*/i, '')})` : ''} for ${total} attached. It is due by ${longDate(inv.due)}.\n\nThank you,\n${inv.from}`);
   const [opened, setOpened] = useState(false);
   const start = async (e) => {
     e.preventDefault();

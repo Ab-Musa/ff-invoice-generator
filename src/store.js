@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { addDays, COLORS, CURRENCIES, LOGO_SIZE, nextNumber, TEMPLATES, TERMS, today } from './calc.js';
+import { addDays, COLORS, CURRENCIES, LOGO_SIZE, nextNumber, TEMPLATES, TERMS, today, UNITS } from './calc.js';
 
 export const KEY = 'invoice-generator:v1';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-const DEFAULTS = { from: '', fromAddr: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '' };
+const DEFAULTS = { from: '', fromAddr: '', fromTax: '', logo: '', logoSize: 100, template: 'Modern', accent: COLORS[0][1], currency: 'USD', terms: '30', tax: '', notes: '' };
 export const emptyDb = () => ({ v: 1, settings: { ...DEFAULTS }, clients: [], invoices: [] });
 
 const str = (v, fallback = '') => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : fallback);
@@ -12,7 +12,7 @@ const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
 const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const look = (s) => ({
-  from: str(s.from), fromAddr: str(s.fromAddr),
+  from: str(s.from), fromAddr: str(s.fromAddr), fromTax: str(s.fromTax),
   logo: /^data:image\/(png|jpeg);base64,/.test(s.logo) ? s.logo : '',
   logoSize: Math.min(LOGO_SIZE.max, Math.max(LOGO_SIZE.min, Number(s.logoSize) || 100)),
   template: oneOf(s.template, TEMPLATES, 'Modern'),
@@ -29,12 +29,12 @@ const uniqueIds = (rows) => {
 };
 
 export const cleanSettings = (raw) => look(raw || {});
-export const cleanClient = (c) => ({ id: str(c.id), name: str(c.name), email: str(c.email), address: str(c.address) });
+export const cleanClient = (c) => ({ id: str(c.id), name: str(c.name), email: str(c.email), address: str(c.address), taxId: str(c.taxId) });
 export const cleanInvoice = (i) => ({
-  ...look(i), id: str(i.id), no: str(i.no), status: oneOf(i.status, ['Draft', 'Sent', 'Paid'], 'Draft'),
-  issued: date(i.issued), due: date(i.due), to: str(i.to), toEmail: str(i.toEmail), toAddr: str(i.toAddr),
+  ...look(i), id: str(i.id), no: str(i.no), po: str(i.po), status: oneOf(i.status, ['Draft', 'Sent', 'Paid'], 'Draft'),
+  issued: date(i.issued), due: date(i.due), to: str(i.to), toEmail: str(i.toEmail), toAddr: str(i.toAddr), toTax: str(i.toTax),
   discount: str(i.discount), showDiscount: !!i.showDiscount, showTax: !!i.showTax, showNotes: !!i.showNotes,
-  items: uniqueIds(list(i.items).map((x) => ({ id: str(x.id), desc: str(x.desc), qty: str(x.qty), rate: str(x.rate) })))
+  items: uniqueIds(list(i.items).map((x) => ({ id: str(x.id), desc: str(x.desc), unit: oneOf(x.unit, Object.keys(UNITS), ''), qty: str(x.qty), rate: str(x.rate) })))
 });
 
 // Saved data and backup files both pass through here, so odd files can't break the app.
@@ -48,13 +48,13 @@ export function clean(raw) {
   };
 }
 
-export const newItem = () => ({ id: uid(), desc: '', qty: '1', rate: '' });
+export const newItem = (unit = 'hours') => ({ id: uid(), desc: '', unit, qty: '1', rate: '' });
 
 export function newInvoice(db) {
   const s = db.settings, issued = today();
   return {
-    ...s, id: uid(), no: nextNumber(db.invoices), status: 'Draft', issued,
-    due: addDays(issued, s.terms === 'custom' ? 30 : s.terms), to: '', toEmail: '', toAddr: '',
+    ...s, id: uid(), no: nextNumber(db.invoices), po: '', status: 'Draft', issued,
+    due: addDays(issued, s.terms === 'custom' ? 30 : s.terms), to: '', toEmail: '', toAddr: '', toTax: '',
     discount: '', showDiscount: false, showTax: !!s.tax, showNotes: true, items: [newItem()]
   };
 }
@@ -69,24 +69,24 @@ export function copyInvoice(db, inv) {
 
 export function sampleDb() {
   const db = emptyDb();
-  db.settings = { ...db.settings, from: 'Sam Carter', fromAddr: 'Freelance software developer\n14 Quay Street, Bristol BS1 4RD\nsam@carter.example', tax: '7.5', notes: 'Please pay by bank transfer and quote the invoice number.\nThank you for your business.' };
+  db.settings = { ...db.settings, from: 'Sam Carter', fromAddr: 'Freelance software developer\n14 Quay Street, Bristol BS1 4RD\nsam@carter.example', fromTax: 'GB 123 4567 89', tax: '7.5', notes: 'Please pay by bank transfer and quote the invoice number.\nThank you for your business.' };
   db.clients = [
     ['Northgate Software Ltd', 'accounts@northgate.example', '82 Mill Road\nCambridge CB1 2AS'],
     ['Harlow Health', 'billing@harlow.example', '5 Station Parade\nLeeds LS1 4DT'],
     ['Fenwick Logistics', 'accounts@fenwick.example', 'Unit 3, Dock Lane\nHull HU1 2PQ']
-  ].map(([name, email, address]) => ({ id: uid(), name, email, address }));
+  ].map(([name, email, address], i) => ({ id: uid(), name, email, address, taxId: i ? '' : 'GB 987 6543 21' }));
   const make = (client, ago, status, items, extra) => {
     const c = db.clients[client], issued = addDays(today(), -ago);
     db.invoices.push({
-      ...newInvoice(db), issued, due: addDays(issued, 30), status, to: c.name, toEmail: c.email, toAddr: c.address,
-      items: items.map(([desc, qty, rate]) => ({ id: uid(), desc, qty, rate })), showTax: false, ...extra
+      ...newInvoice(db), issued, due: addDays(issued, 30), status, to: c.name, toEmail: c.email, toAddr: c.address, toTax: c.taxId,
+      items: items.map(([desc, unit, qty, rate]) => ({ id: uid(), desc, unit, qty, rate })), showTax: false, ...extra
     });
   };
-  make(1, 74, 'Paid', [['Website speed fixes', '1', '1250']]);
-  make(0, 55, 'Paid', [['Bug fixing, days', '5', '290']]);
-  make(2, 40, 'Sent', [['Booking system, first milestone', '1', '2650']]);
-  make(1, 7, 'Sent', [['API integration, days', '4', '460']]);
-  make(0, 0, 'Draft', [['Customer portal, fixed price', '1', '2400'], ['Extra features, days', '6', '320'], ['Support, hours', '4.5', '80']], { showTax: true, showDiscount: true, discount: '5' });
+  make(1, 74, 'Paid', [['Website speed fixes', 'fixed', '1', '1250']]);
+  make(0, 55, 'Paid', [['Bug fixing', 'days', '5', '290']]);
+  make(2, 40, 'Sent', [['Booking system, first milestone', 'fixed', '1', '2650']]);
+  make(1, 7, 'Sent', [['API integration', 'days', '4', '460']]);
+  make(0, 0, 'Draft', [['Customer portal', 'fixed', '1', '2400'], ['Extra features', 'days', '6', '320'], ['Support', 'hours', '4.5', '80']], { showTax: true, showDiscount: true, discount: '5', po: 'PO-20418' });
   return db;
 }
 

@@ -11,7 +11,18 @@ export const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) &
 // toPrecision removes binary noise first, so 1.005 rounds to 1.01.
 export const round2 = (v) => Math.round(Number((v * 100).toPrecision(13))) / 100;
 
-export const lineAmount = (item) => round2(num(item.qty) * num(item.rate));
+// How a line is charged. Lines made before this existed have no unit.
+export const UNITS = { hours: 'Hours', days: 'Days', fixed: 'Fixed price', '': 'Items' };
+
+export const lineAmount = (item) => round2((item.unit === 'fixed' ? 1 : num(item.qty)) * num(item.rate));
+
+export function quantity(item) {
+  if (item.unit === 'fixed') return 'Fixed price';
+  const n = num(item.qty);
+  return item.unit ? `${n} ${n === 1 ? item.unit.slice(0, -1) : item.unit}` : String(n);
+}
+
+export const taxLine = (id) => (id.trim() ? 'Tax ID: ' + id.trim() : '');
 
 export function totals(inv) {
   const subtotal = round2(inv.items.reduce((sum, i) => sum + lineAmount(i), 0));
@@ -52,11 +63,11 @@ export function nextNumber(invoices) {
   return best ? best.prefix + String(best.n + 1).padStart(best.width, '0') : 'INV-0001';
 }
 
-// What stops an invoice being ready for a client.
 export const LOGO_SIZE = { min: 50, max: 250 };
 // Width for a logo of any shape: at 100% it fits a 160 by 56 box.
 export const logoWidth = (w, h, size) => Math.round(Math.min(160 / w, 56 / h) * w * size / 100);
 
+// What stops an invoice being ready for a client.
 export function problems(inv, invoices = []) {
   const out = [];
   if (!inv.from.trim()) out.push('Add your name or business name');
@@ -71,4 +82,4 @@ export function problems(inv, invoices = []) {
 }
 
 export const isBlank = (inv) =>
-  inv.status === 'Draft' && !inv.to.trim() && !inv.toEmail.trim() && !inv.toAddr.trim() && !inv.items.some((i) => i.desc.trim() || num(i.rate));
+  inv.status === 'Draft' && !inv.to.trim() && !inv.toEmail.trim() && !inv.toAddr.trim() && !inv.po?.trim() && !inv.toTax?.trim() && !inv.items.some((i) => i.desc.trim() || num(i.rate));

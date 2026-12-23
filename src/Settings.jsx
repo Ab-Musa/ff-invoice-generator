@@ -25,6 +25,7 @@ export default function Settings({ db, setDb, account }) {
         <h2>Your details</h2>
         <label>Your name or business name<input {...field('from')} /></label>
         <label>Address and contact details<Area min={3} {...field('fromAddr')} /></label>
+        <label>Tax or VAT ID<input {...field('fromTax')} placeholder="Optional" /></label>
       </section>
       <section className="form">
         <h2>Brand logo</h2>

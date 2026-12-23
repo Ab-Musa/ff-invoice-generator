@@ -32,7 +32,7 @@ export function Invoices({ db, create, patch, missing, account, loadSample }) {
   const shown = currencies.includes(cur) ? cur : currencies[0];
   const inCur = all.filter((i) => i.currency === shown);
   const parts = PARTS.map(([state, label, color]) => ({ label, color, value: sum(inCur.filter((i) => i.state === state)) }));
-  const rows = all.filter((i) => (filter === 'All' || i.state === filter) && `${i.no} ${i.to}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const rows = all.filter((i) => (filter === 'All' || i.state === filter) && `${i.no} ${i.to} ${i.po}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
       <div className="head"><h1>Invoices</h1><button className="btn primary" onClick={() => create()}>New invoice</button></div>
@@ -50,7 +50,7 @@ export function Invoices({ db, create, patch, missing, account, loadSample }) {
           <div className="tabs" role="group" aria-label="Filter by status">
             {['All', 'Draft', 'Sent', 'Overdue', 'Paid'].map((f) => <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>{f} {f === 'All' ? all.length : all.filter((i) => i.state === f).length}</button>)}
           </div>
-          <input className="field search" type="search" aria-label="Search invoices" placeholder="Search client or number" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field search" type="search" aria-label="Search invoices" placeholder="Search client, number or PO" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {rows.length ? (
           <table className="list">
@@ -86,7 +86,7 @@ export function Clients({ db, setDb, create }) {
   const field = (k) => ({ value: edit[k], onChange: (e) => setEdit({ ...edit, [k]: e.target.value }) });
   return (
     <>
-      <div className="head"><h1>Clients</h1><button className="btn primary" onClick={() => setEdit({ id: '', name: '', email: '', address: '' })}>Add client</button></div>
+      <div className="head"><h1>Clients</h1><button className="btn primary" onClick={() => setEdit({ id: '', name: '', email: '', address: '', taxId: '' })}>Add client</button></div>
       {db.clients.length ? (
         <table className="list">
           <thead><tr><th>Client</th><th>Email</th><th className="r">Invoices</th><th className="r">Action</th></tr></thead>
@@ -95,7 +95,7 @@ export function Clients({ db, setDb, create }) {
               <th scope="row">{c.name}</th><td>{c.email || '-'}</td>
               <td className="r">{db.invoices.filter((i) => i.to.trim() === c.name).length}</td>
               <td className="r"><span className="row end">
-                <button className="link" onClick={() => create({ to: c.name, toEmail: c.email, toAddr: c.address })}>Invoice</button>
+                <button className="link" onClick={() => create({ to: c.name, toEmail: c.email, toAddr: c.address, toTax: c.taxId })}>Invoice</button>
                 <button className="link" aria-label={'Edit ' + c.name} onClick={() => setEdit(c)}>Edit</button>
                 <button className="link red" aria-label={'Delete ' + c.name} onClick={() => setGone(c)}>Delete</button>
               </span></td>
@@ -104,9 +104,10 @@ export function Clients({ db, setDb, create }) {
       ) : <section className="empty"><h2>No saved clients</h2><p>Save the companies you bill often, then fill in an invoice with one choice.</p></section>}
       {edit && <Dialog title={edit.id ? 'Edit client' : 'Add client'} onClose={() => setEdit(null)}>
         <form onSubmit={save}>
-          <label>Name<input className="field" required autoFocus {...field('name')} /></label>
-          <label>Email<input className="field" type="email" {...field('email')} /></label>
+          <label>Company name<input className="field" required autoFocus {...field('name')} /></label>
+          <label>Billing email<input className="field" type="email" {...field('email')} /></label>
           <label>Address<Area className="field" min={3} {...field('address')} /></label>
+          <label>Tax or VAT ID<input className="field" placeholder="Optional" {...field('taxId')} /></label>
           <div className="row end"><button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn primary">Save client</button></div>
         </form>
       </Dialog>}

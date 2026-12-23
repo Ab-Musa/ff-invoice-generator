@@ -8,16 +8,20 @@ export async function readLogo(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const w = img.naturalWidth || 800, h = img.naturalHeight || 800, k = Math.min(1, 800 / Math.max(w, h));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const png = c.toDataURL('image/png');
-    if (png.length < 300000) return png;
-    // Photos are far smaller as JPG, which has no transparency, so put white behind.
-    const x = c.getContext('2d');
-    x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85);
+    const w = img.naturalWidth || 800, h = img.naturalHeight || 800;
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    for (let side = 800; ; side = Math.round(side * 0.75)) {
+      const k = Math.min(1, side / Math.max(w, h));
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      x.drawImage(img, 0, 0, c.width, c.height);
+      const png = c.toDataURL('image/png');
+      if (png.length < 300000 || side < 150) return png;
+      // Photos are far smaller as JPG. That has no transparency, so see-through logos shrink instead.
+      const { data } = x.getImageData(0, 0, c.width, c.height);
+      let solid = true;
+      for (let i = 3; i < data.length && solid; i += 4) solid = data[i] === 255;
+      if (solid) return c.toDataURL('image/jpeg', 0.85);
+    }
   } finally { URL.revokeObjectURL(url); }
 }
 
