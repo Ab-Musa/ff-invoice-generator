@@ -15,9 +15,9 @@ for (const [family, [normal, bold]] of Object.entries(files)) Font.register({ fa
 Font.registerHyphenationCallback((word) => [word]);
 
 const LOOKS = {
-  Modern: (a) => ({ headBg: a, headFg: '#ffffff', line: 0, markBg: '#ffffff', markFg: a, thBg: '#f4f4f5', thFg: '#18181b' }),
-  Classic: (a) => ({ headBg: '#ffffff', headFg: '#18181b', line: 2, markBg: a, markFg: '#ffffff', thBg: a, thFg: '#ffffff' }),
-  Simple: (a) => ({ headBg: '#ffffff', headFg: '#18181b', line: 0, markBg: '#f4f4f5', markFg: a, thBg: '#ffffff', thFg: '#5b5b66' })
+  Modern: (a) => ({ headBg: a, headFg: '#ffffff', wordFg: '#ffffff', line: 0, markBg: '#ffffff', markFg: a, thBg: '#f4f4f5', thFg: '#18181b' }),
+  Classic: (a) => ({ headBg: '#ffffff', headFg: '#18181b', wordFg: a, line: 2, markBg: a, markFg: '#ffffff', thBg: a, thFg: '#ffffff' }),
+  Simple: (a) => ({ headBg: '#ffffff', headFg: '#18181b', wordFg: '#18181b', line: 0, markBg: '#f4f4f5', markFg: a, thBg: '#ffffff', thFg: '#5b5b66' })
 };
 const bold = { fontWeight: 600 }, soft = { color: '#5b5b66' };
 const W = ['42%', '18%', '19%', '21%'];
@@ -36,7 +36,7 @@ export function InvoicePdf({ inv, shape }) {
               : <View style={{ width: 44, height: 44, marginBottom: 10, borderRadius: 8, backgroundColor: k.markBg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ ...bold, fontSize: 20, lineHeight: 1.2, color: k.markFg }}>{inv.from.trim()[0].toUpperCase()}</Text></View>}
             <View><Text style={{ ...bold, fontSize: 13, lineHeight: 1.45, marginBottom: 2 }}>{inv.from}</Text><Text>{inv.fromAddr}</Text>{inv.fromTax.trim() ? <Text>{taxLine(inv.fromTax)}</Text> : null}</View>
           </View>
-          <View style={{ width: '40%', alignItems: 'flex-end' }}><Text>Amount due</Text><Text style={{ ...bold, fontSize: 22, lineHeight: 1.3 }}>{cash(t.total)}</Text><Text>by {longDate(inv.due)}</Text></View>
+          <View style={{ width: '40%', alignItems: 'flex-end' }}><Text style={{ fontSize: 30, lineHeight: 1.2, marginTop: -5, marginBottom: 10, color: k.wordFg, ...(inv.template === 'Simple' ? { letterSpacing: 5, marginRight: -5 } : { ...bold, letterSpacing: 2, marginRight: -2 }) }}>INVOICE</Text><Text>Amount due</Text><Text style={{ ...bold, fontSize: 18, lineHeight: 1.35 }}>{cash(t.total)}</Text><Text>by {longDate(inv.due)}</Text></View>
         </View>
         <View style={{ padding: '26 40 0' }}>
           <View style={{ flexDirection: 'row', marginBottom: 26 }}>

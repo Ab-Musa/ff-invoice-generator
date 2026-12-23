@@ -82,7 +82,7 @@ export default function Editor({ inv, db, setDb, patch, duplicate, remove }) {
                   {preview ? inv.fromTax.trim() && <span className="e">{taxLine(inv.fromTax)}</span> : <input className="e" aria-label="Your tax or VAT ID" placeholder="Your tax or VAT ID, if you have one" {...field('fromTax')} />}
                 </div>
               </div>
-              <div className="due"><div>Amount due</div><div className="total">{cash(t.total)}</div><div>by {longDate(inv.due)}</div></div>
+              <div className="due"><div className="word">INVOICE</div><div>Amount due</div><div className="total">{cash(t.total)}</div><div>by {longDate(inv.due)}</div></div>
             </div>
             <div className="sheet">
               <div className="cols2">
